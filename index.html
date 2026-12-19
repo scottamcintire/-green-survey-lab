@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Green Survey 0.1.0</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light;--bg:#e9eaec;--card:#fff;--ink:#111;--mute:#555;--acc:#ff4f00;--ok:#0a7d32;--warn:#b26a00;--bad:#c4001a;--line:#c9cbd0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 12px calc(24px + env(safe-area-inset-bottom));overflow-x:clip;-webkit-user-select:none;user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0}
+h1{font-size:22px;margin:0;line-height:1.1}
+h2{font-size:19px;margin:0 0 8px}
+.mode{font-weight:700;color:var(--acc)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+nav button{min-height:48px;font-size:15px;background:#fff;border:2px solid var(--line);border-radius:10px;color:var(--ink)}
+nav button[aria-selected=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--line)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:14px;padding:4px 10px;border-radius:999px;border:2px solid var(--line);background:#fff}
+.pill.ok{border-color:var(--ok);color:var(--ok)}.pill.warn{border-color:var(--warn);color:var(--warn)}.pill.bad{border-color:var(--bad);color:var(--bad)}
+.live{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.big{font-size:44px;font-weight:800;line-height:1}
+.sub{color:var(--mute);font-size:15px}
+.bar{height:14px;border-radius:7px;background:#ddd;overflow:hidden}.bar i{display:block;height:100%;background:var(--bad);transition:width .2s}
+.bar i.ok{background:var(--ok)}.bar i.warn{background:var(--warn)}
+button.primary{width:100%;min-height:76px;font-size:24px;font-weight:800;border:0;border-radius:14px;background:var(--acc);color:#fff;margin:6px 0}
+button.primary:disabled{background:#999}
+button.second{min-height:52px;font-size:17px;border-radius:12px;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:0 14px;margin:4px 4px 4px 0}
+button:focus-visible{outline:3px solid #1a5cff;outline-offset:2px}
+.steps{display:flex;gap:4px;font-size:13px;margin-bottom:6px}.steps span{flex:1;text-align:center;padding:6px 2px;border-radius:8px;background:#ddd}
+.steps span.on{background:var(--ink);color:#fff}.steps span.done{background:var(--ok);color:#fff}
+.msg{font-size:20px;font-weight:700;min-height:2.6em}
+.turn{font-size:56px;font-weight:800;text-align:center}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.flags span{display:inline-block;font-size:13px;margin:2px;padding:2px 8px;border-radius:6px;background:#fff3e0;color:#7a4200;border:1px solid #e6b16a}
+.q-GOOD{color:var(--ok)}.q-CHECK{color:var(--warn)}.q-POOR{color:var(--bad)}
+label{display:block;font-size:15px;margin:8px 0 2px;color:var(--mute)}
+input,select,textarea{font-size:17px;width:100%;min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.scroll{overflow-x:auto}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#dlg.on{display:flex}#dlg .card{max-width:440px;width:100%}
+.warnbox{border-left:5px solid var(--warn);padding:6px 10px;background:#fff8ec;font-size:15px}
+</style>
+</head>
+<body>
+<header><h1>Green Survey <small>0.1.0</small></h1><div class="mode" id="modeTag">BENCH</div></header>
+<div class="card pills" id="status"><span class="pill">Sensors off</span></div>
+<nav role="tablist">
+  <button role="tab" data-tab="measure" aria-selected="true">Measure</button>
+  <button role="tab" data-tab="diag" aria-selected="false">4-way test</button>
+  <button role="tab" data-tab="records" aria-selected="false">Records</button>
+  <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
+</nav>
+
+<div class="card live" id="liveCard">
+  <svg id="dial" viewBox="-60 -60 120 120" width="150" height="150" aria-label="Downhill arrow relative to the phone">
+    <circle r="56" fill="#fff" stroke="#111" stroke-width="3"/><circle r="28" fill="none" stroke="#bbb" stroke-dasharray="3 3"/>
+    <text y="-44" text-anchor="middle" font-size="11" fill="#555">TOP</text>
+    <g id="arrow"><line x1="0" y1="0" x2="0" y2="-40" stroke="#ff4f00" stroke-width="7" stroke-linecap="round"/><path d="M-12,-30 L0,-50 L12,-30 Z" fill="#ff4f00"/></g>
+    <circle id="dot" r="5" fill="#111"/>
+  </svg>
+  <div>
+    <div class="big" id="liveSlope">--</div>
+    <div class="sub" id="liveDir">Downhill: --</div>
+    <div class="sub">Steadiness</div><div class="bar"><i id="stabBar" style="width:0"></i></div>
+    <div class="sub" id="liveStab">Start the sensors</div>
+  </div>
+</div>
+
+<section id="measure" class="on">
+  <div class="card">
+    <div class="steps" id="steps"><span>Find</span><span>Capture 1</span><span>Turn 180°</span><span>Capture 2</span><span>Done</span></div>
+    <div class="msg" id="mMsg">Tap START SENSORS, then lay the phone screen-up on the board.</div>
+    <div class="turn" id="mTurn" hidden></div>
+    <button class="primary" id="mBtn">START SENSORS</button>
+    <button class="second" id="mCancel" hidden>Cancel</button>
+    <button class="second" id="mForce" hidden>Accept unsteady capture</button>
+  </div>
+  <div class="card" id="metaCard">
+    <div class="row2"><div><label for="mLabel">Spot / trial label</label><input id="mLabel" placeholder="e.g. 3% N trial 1"></div>
+    <div><label for="mSurface">Surface</label><select id="mSurface"><option>board on table</option><option>board on floor</option><option>phone on table</option><option>board on turf</option><option>other</option></select></div></div>
+    <div class="row2" id="refRow"><div><label for="mRefSlope">Reference slope % (bench)</label><input id="mRefSlope" inputmode="decimal"></div>
+    <div><label for="mRefBrg">Reference downhill bearing ° true (bench)</label><input id="mRefBrg" inputmode="decimal"></div></div>
+  </div>
+  <div class="card" id="mResult" hidden></div>
+</section>
+
+<section id="diag">
+  <div class="card">
+    <h2>Four-orientation comparison</h2>
+    <p class="sub">Captures at 0°, 90°, 180° and 270°. Turn the phone (or the board) clockwise a quarter turn between captures, keeping the same spot.</p>
+    <div class="msg" id="dMsg">Lay the phone screen-up, then tap CAPTURE 0°.</div>
+    <div class="turn" id="dTurn" hidden></div>
+    <button class="primary" id="dBtn">CAPTURE 0°</button>
+    <button class="second" id="dCancel">Reset</button>
+  </div>
+  <div class="card" id="dResult" hidden></div>
+  <div class="card">
+    <h2>Heading check (true north)</h2>
+    <p class="sub">Safari's compass value is documented as magnetic, but this has not been verified on your phone. Point the phone's TOP along a line whose true bearing you know, or along a shadow (bearing below), then capture.</p>
+    <label for="hcRef">Known true bearing of the line (°)</label><input id="hcRef" inputmode="decimal">
+    <button class="second" id="hcSun">Use sun shadow bearing</button><div class="sub" id="hcSunTxt"></div>
+    <button class="primary" id="hcBtn">CAPTURE HEADING</button>
+    <div id="hcOut"></div>
+  </div>
+</section>
+
+<section id="records">
+  <div class="card">
+    <h2>Records</h2>
+    <div class="sub" id="recCount"></div>
+    <button class="second" id="exJson">Export raw JSON</button><button class="second" id="exCsv">Export summary CSV</button>
+    <button class="second" id="exCopy">Copy CSV</button>
+    <div class="sub" id="exMsg"></div>
+  </div>
+  <div class="card scroll"><table id="recTable"></table></div>
+  <div class="card"><button class="second" id="clearAll">Clear all records…</button></div>
+</section>
+
+<section id="setup">
+  <div class="card">
+    <h2>Mode</h2>
+    <select id="sMode"><option value="bench">Bench (home testing, no course, GPS optional)</option><option value="field">Field (records GPS; no reference fields)</option></select>
+  </div>
+  <div class="card">
+    <h2>North reference</h2>
+    <label for="sHeadRef">Treat the phone's compass value as</label>
+    <select id="sHeadRef"><option value="magnetic">Magnetic (add WMM2025 declination)</option><option value="true">Already true north</option><option value="unknown">Unknown (no true bearings)</option></select>
+    <div class="sub" id="sHeadVer"></div>
+    <label for="sLat">Location for declination (lat, lon). GPS fills this; any fix within a few km is enough.</label>
+    <div class="row2"><input id="sLat" inputmode="decimal" placeholder="lat"><input id="sLon" inputmode="decimal" placeholder="lon"></div>
+    <button class="second" id="sGps">Get GPS now</button>
+    <div class="sub" id="sDecl"></div>
+  </div>
+  <div class="card">
+    <h2>Capture settings</h2>
+    <div class="row2">
+      <div><label for="tSettle">Settle time (s)</label><input id="tSettle" inputmode="decimal"></div>
+      <div><label for="tWin">Capture window (s)</label><input id="tWin" inputmode="decimal"></div>
+      <div><label for="tSd">Max sample scatter (pp)</label><input id="tSd" inputmode="decimal"></div>
+      <div><label for="tRot">Max rotation (°/s)</label><input id="tRot" inputmode="decimal"></div>
+      <div><label for="tTurnTol">Turn tolerance (°)</label><input id="tTurnTol" inputmode="decimal"></div>
+      <div><label for="tTimeout">Give up after (s)</label><input id="tTimeout" inputmode="decimal"></div>
+    </div>
+    <p class="sub">These limits are provisional starting values, to be tuned by the home tests.</p>
+  </div>
+  <div class="card">
+    <h2>Device bias history</h2>
+    <div id="biasHist" class="sub"></div>
+    <button class="second" id="biasReset">Forget stored bias</button>
+  </div>
+  <div class="card"><h2>Sensor report</h2><div id="sensRep" class="sub">Start the sensors to see what this phone provides.</div></div>
+  <p class="sub">Research prototype. Holds no course data and no LiDAR predictions. Data stays on this phone until you export it.</p>
+</section>
+
+<div id="dlg" role="dialog" aria-modal="true"><div class="card"><div id="dlgTxt"></div><div id="dlgBtns"></div></div></div>
+
+<script src="wmm2025.js"></script>
+<script src="gs_core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
